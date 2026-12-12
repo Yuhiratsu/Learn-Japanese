@@ -56,13 +56,19 @@ const QUESTION_TIME_LIMIT = 10;
 const PASSING_SCORE_PERCENT = 85;
 const STORAGE_TIER_PROGRESS_KEY = 'kotonoha_quiz_tier_progress_v1';
 
-const TIER_DEFINITIONS = [
-  { tier: 1, label: 'Tingkat 1', targetQuestions: 5 },
-  { tier: 2, label: 'Tingkat 2', targetQuestions: 10 },
-  { tier: 3, label: 'Tingkat 3', targetQuestions: 20 },
-  { tier: 4, label: 'Tingkat 4', targetQuestions: 40 },
-  { tier: 5, label: 'Tingkat 5', targetQuestions: 80 },
-] as const;
+const TIER_1_BASE_QUESTIONS = 10;
+const TIER_NUMBERS = [1, 2, 3, 4, 5];
+
+// Tingkat 1: N5 = 10, lalu dua kali lipat di setiap level (N4 = 20 ... N1 = 160).
+// Di dalam satu level, setiap tingkat juga dua kali lipat dari tingkat sebelumnya.
+function getTierDefinitions(level: JlptLevel) {
+  const tier1Questions = TIER_1_BASE_QUESTIONS * 2 ** JLPT_LEVELS.indexOf(level);
+  return TIER_NUMBERS.map((tier) => ({
+    tier,
+    label: `Tingkat ${tier}`,
+    targetQuestions: tier1Questions * 2 ** (tier - 1),
+  }));
+}
 
 function matchesJlptLevel(cardLevel: string, target: JlptLevel): boolean {
   const regex = new RegExp(`\\b${target}\\b`, 'i');
@@ -261,8 +267,9 @@ export const QuizMode: React.FC<QuizModeProps> = ({
   };
   const unlockedTier = Math.max(1, Math.min(5, currentTierProgress.unlockedTier));
 
+  const tierDefinitions = getTierDefinitions(selectedLevel);
   const activeTierDef =
-    TIER_DEFINITIONS.find((t) => t.tier === selectedTier) ?? TIER_DEFINITIONS[0];
+    tierDefinitions.find((t) => t.tier === selectedTier) ?? tierDefinitions[0];
 
   const activeTargetQuestions = hasTierSystem
     ? activeTierDef.targetQuestions
@@ -1173,9 +1180,6 @@ export const QuizMode: React.FC<QuizModeProps> = ({
                       <h3 className="text-sm font-bold text-[#333740]">
                         Pilih Tingkat Kuis ({selectedLevel})
                       </h3>
-                      <p className="text-xs text-[#7B828E]">
-                        Raih skor minimal {PASSING_SCORE_PERCENT}% untuk membuka tingkat berikutnya.
-                      </p>
                     </div>
                     <span className="text-xs font-mono-num font-semibold text-[#1C9FAF]">
                       Terbuka: {unlockedTier}/5
@@ -1183,7 +1187,7 @@ export const QuizMode: React.FC<QuizModeProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-                    {TIER_DEFINITIONS.map((t) => {
+                    {tierDefinitions.map((t) => {
                       const isLocked = t.tier > unlockedTier;
                       const isSelected = selectedTier === t.tier;
                       const best = currentTierProgress.bestScores[t.tier];
@@ -1231,7 +1235,7 @@ export const QuizMode: React.FC<QuizModeProps> = ({
                             </p>
                             <p className="text-[11px] leading-tight text-[#7B828E]">
                               {isLocked
-                                ? `Butuh ≥${PASSING_SCORE_PERCENT}% di Tingkat ${t.tier - 1}`
+                                ? 'Terkunci'
                                 : hasPassed
                                   ? `Lulus · ${best}%`
                                   : best !== undefined
@@ -1337,11 +1341,7 @@ export const QuizMode: React.FC<QuizModeProps> = ({
 
               <div className="py-4 text-center space-y-5">
                 <h2 className="text-2xl font-medium text-[#333740]">
-                  {hasTierSystem
-                    ? passedCurrentTier
-                      ? 'Selamat, Syarat Terpenuhi!'
-                      : 'Belum Memenuhi Syarat'
-                    : 'Selamat!'}
+                  {hasTierSystem && !passedCurrentTier ? 'Kuis Selesai' : 'Selamat!'}
                 </h2>
 
                 <div className="bg-[#1C9FAF] text-white px-6 py-7 rounded-xs shadow-sm space-y-3.5 text-left max-w-xs mx-auto">
@@ -1363,35 +1363,14 @@ export const QuizMode: React.FC<QuizModeProps> = ({
                   </p>
                 </div>
 
-                {hasTierSystem && (
-                  <div
-                    className={`max-w-sm mx-auto px-4 py-3 rounded border text-xs leading-relaxed ${
-                      passedCurrentTier
-                        ? 'bg-[#E8F7F9] border-[#1C9FAF]/40 text-[#0F4C5C]'
-                        : 'bg-[#FFF5F4] border-[#E84E40]/35 text-[#B42318]'
-                    }`}
-                  >
-                    {passedCurrentTier ? (
-                      selectedTier < 5 ? (
-                        <span>
-                          Skor Anda mencapai ≥{PASSING_SCORE_PERCENT}%. Tingkat{' '}
-                          {selectedTier + 1} kini telah terbuka!
-                        </span>
-                      ) : (
-                        <span>
-                          Luar biasa! Anda telah menuntaskan seluruh 5 tingkat untuk
-                          JLPT {selectedLevel}.
-                        </span>
-                      )
+                {hasTierSystem && passedCurrentTier && (
+                  <div className="max-w-sm mx-auto px-4 py-3 rounded border text-xs leading-relaxed bg-[#E8F7F9] border-[#1C9FAF]/40 text-[#0F4C5C]">
+                    {selectedTier < 5 ? (
+                      <span>Tingkat {selectedTier + 1} kini telah terbuka!</span>
                     ) : (
-                      <span className="inline-flex items-start gap-2 text-left">
-                        <Lock className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                        <span>
-                          Skor di bawah {PASSING_SCORE_PERCENT}% ({totalScore}%).{' '}
-                          {selectedTier < 5
-                            ? `Tingkat ${selectedTier + 1} tetap terkunci hingga Anda meraih skor minimal ${PASSING_SCORE_PERCENT}% pada Tingkat ${selectedTier}.`
-                            : `Raih minimal ${PASSING_SCORE_PERCENT}% untuk menuntaskan tingkat ini.`}
-                        </span>
+                      <span>
+                        Luar biasa! Anda telah menuntaskan seluruh 5 tingkat untuk
+                        JLPT {selectedLevel}.
                       </span>
                     )}
                   </div>
