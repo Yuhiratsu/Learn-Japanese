@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #F7F9FA;
+    color: #333740;
+  }
+
+  .font-jp {
+    font-family: 'Noto Sans JP', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 3D Flashcard Flip Engine */
+.card-perspective {
+  perspective: 1400px;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.card-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Shoji / Washi Sweep Menu Transition */
+@keyframes shojiRevealForward {
+  0% {
+    opacity: 0.45;
+    transform: translateX(8px);
+    clip-path: inset(0 100% 0 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes shojiRevealBackward {
+  0% {
+    opacity: 0.45;
+    transform: translateX(-8px);
+    clip-path: inset(0 0 0 100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes shojiEdgeSweepForward {
+  0% {
+    opacity: 0.95;
+    transform: translateX(0%);
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+@keyframes shojiEdgeSweepBackward {
+  0% {
+    opacity: 0.95;
+    transform: translateX(100%);
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0%);
+  }
+}
+
+.shoji-panel-forward {
+  animation: shojiRevealForward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shoji-panel-backward {
+  animation: shojiRevealBackward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shoji-edge-forward {
+  animation: shojiEdgeSweepForward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shoji-edge-backward {
+  animation: shojiEdgeSweepBackward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Clean Ruby Furigana Styling */
+ruby {
+  ruby-position: over;
+}
+
+rt {
+  font-size: 0.42em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-inner {
+    transition: none;
+  }
+
+  .shoji-panel-forward,
+  .shoji-panel-backward,
+  .shoji-edge-forward,
+  .shoji-edge-backward {
+    animation: none;
+  }
+}
